@@ -25,9 +25,6 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Install Android SDK 37
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-
       - name: Test, lint and build unsigned APK and bundle
         run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease --console=plain
 
@@ -54,9 +51,6 @@ jobs:
         with:
           name: unsigned-release
           path: input
-
-      - name: Install Android signing tools
-        run: sdkmanager "build-tools;37.0.0"
 
       - name: Check package, tag and version code
         env:
