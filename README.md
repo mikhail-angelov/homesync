@@ -1,63 +1,71 @@
-# HomeSync для Android
+# HomeSync for Android
 
-HomeSync синхронизирует одну папку на телефоне с компьютерами, на которых работает [Syncthing](https://syncthing.net/). Основной режим — прямой обмен в сети Wi-Fi. Синхронизацию через мобильный интернет можно включить отдельно. Приложение работает на Android 10 и новее, ARM64.
+[Download the APK](https://github.com/mikhail-angelov/homesync/releases/latest/download/app-release.apk) · [Release history](https://github.com/mikhail-angelov/homesync/releases) · [Russian README](README.ru.md)
 
-**Важно.** Изменения и удаления передаются в обе стороны. Для первой проверки используйте отдельную папку с копиями файлов.
+HomeSync keeps one folder on your Android phone in sync with one or more computers running [Syncthing](https://syncthing.net/). It connects directly over Wi-Fi by default. You can also enable mobile data. The app runs on ARM64 devices with Android 10 or later. The current interface is in Russian.
 
-## Установка
+**Changes and deletions sync both ways.** Start with a separate folder containing copies of a few files. Keep a backup of anything you cannot afford to lose.
 
-Скачайте `app-release.apk` из [GitHub Releases](https://github.com/mikhail-angelov/homesync/releases). APK и AAB подписываются одним релизным сертификатом. Контрольные суммы находятся в файле `SHA256SUMS`.
+## Install
 
-Обновления, подписанные тем же ключом, сохраняют настройки. Если у вас отладочная сборка, сначала прочитайте [о переходе на релиз](docs/publishing.md#переход-с-отладочной-установки). Не удаляйте приложение без резервной копии и плана повторного подключения.
+Download `app-release.apk` from [GitHub Releases](https://github.com/mikhail-angelov/homesync/releases). The release also includes a signed Android App Bundle for stores and a `SHA256SUMS` file. To verify the APK on macOS, save the APK and the checksum file in the same directory. Run the following command there.
 
-## Первое подключение
+```sh
+grep '  app-release.apk$' SHA256SUMS | shasum -a 256 -c -
+```
 
-1. Подключите телефон и компьютер к одной домашней сети. Откройте на компьютере [Syncthing](http://127.0.0.1:8384/) и выберите **Действия → Показать ID**. На телефоне нажмите **Сканировать QR-код** или вставьте Device ID вручную. Если обнаружение в локальной сети заблокировано, укажите локальный IPv4 компьютера и при необходимости порт, например `192.168.1.10:22000`.
-2. Нажмите **Подключить**. Камера нужна только сканеру. Для работы движка Syncthing с обычными путями на Android 10 требуется доступ к памяти, начиная с Android 11 нужен системный доступ ко всем файлам. Разрешите локальную сеть и уведомления, если Android их запросит.
-3. На компьютере сверьте ID телефона с показанным в HomeSync. Примите запрос на подключение. Если запроса нет, добавьте телефон по ID вручную. В разделе **Общий доступ** откройте ему нужную папку. QR-код содержит ID устройства, сам по себе он не даёт доступа к файлам.
-4. На телефоне нажмите на предложенную компьютером папку. Проверьте выбранное место во внутренней памяти. Можно оставить `Download/Sync` или выбрать другой каталог. Нажмите **Начать синхронизацию**. Файлы, которые уже есть в выбранной папке, тоже будут отправлены компьютеру.
+Updates signed with the same key preserve your settings. If you have a debug build, Android will refuse an in-place update with the release certificate. Before uninstalling anything, finish syncing, back up your files, and record your folder ID and paired devices. Removing the app deletes its private configuration and device keys. You will need to pair the phone again unless you have migrated those keys.
 
-Поддерживается одна синхронизируемая папка и несколько компьютеров. При добавлении нового устройства в настройках ему открывается доступ к этой же папке. Имя каталога на другом устройстве может отличаться. Для связи важен общий Folder ID.
+## Pair your first computer
 
-## Управление
+1. Connect the phone and computer to the same Wi-Fi network. On the computer, open the [local Syncthing interface](http://127.0.0.1:8384/) and choose **Actions → Show ID**.
+2. In HomeSync, scan the QR code or paste the device ID. If local discovery is blocked, enter the computer’s LAN IPv4 address and optional port, such as `192.168.1.10:22000`. Tap **Connect**.
+3. Grant storage access. The native sync engine needs filesystem paths to watch for changes and update nested folders. Android 10 uses storage permissions. Android 11 and later use **All files access**. Allow local network access and notifications if prompted. The camera is optional and used only to scan the QR code.
+4. On the computer, compare the phone’s ID with the one displayed in HomeSync. Accept the pairing request or add the phone manually. Share the folder with the phone in Syncthing’s **Sharing** tab. Scanning the QR code alone does not grant file access.
+5. On the phone, select the offered folder. Keep `Download/Sync` or choose a different location in internal storage. Tap **Start sync**. Existing files in the selected folder will also sync to the computer.
 
-**Синхронизация** — главный экран. Здесь видны состояние передачи, количество и объём файлов на телефоне, свободное место и подключённые устройства. Процент показывает готовность всей папки по объёму. При отправке отображается прогресс подключённого устройства, которому осталось получить больше всего данных. Для запуска и паузы нажмите кнопку под индикатором. Круговые стрелки справа вверху запускают проверку локальных файлов.
+HomeSync shares the same folder with each computer you add. Syncthing matches folders by folder ID, so the directory names can differ.
 
-**Сменить → Выбрать папку → Перенести файлы** перемещает локальную папку вместе с содержимым и служебным маркером. Выберите пустой каталог в основной внутренней памяти вне прежней папки. Например, создайте `Documents/HomeSync`. Дождитесь окончания синхронизации. HomeSync останавливает движок и переносит каталог переименованием. Файлы на компьютере остаются на месте. Если Android не разрешит операцию, приложение не начнёт синхронизацию с пустой папкой.
+## Manage sync
 
-Устройство можно отключить в меню с тремя точками рядом с его именем. Это не удаляет файлы. Не включайте другой клиент Syncthing для той же папки одновременно с HomeSync.
+The **Sync** tab shows transfer status, local file count and size, available storage, and connected devices. The progress percentage covers the entire folder by size. During uploads, it reflects the peer with the most data left to receive.
 
-## Файлы и удаления
+- Use the button below the progress bar to pause or resume. The circular arrows at the top right trigger a local scan.
+- To move the folder, wait for sync to finish and choose **Change → Choose folder → Move files**. Pick an empty folder in primary internal storage, outside the existing folder. HomeSync moves the contents and the `.stfolder` marker together. The computer’s directory stays in place. If Android refuses the move, HomeSync will not start syncing an empty folder.
+- To disconnect a computer, use the menu next to its name. Disconnecting leaves the files in place. Avoid running two Syncthing clients on the same local folder.
 
-Откройте вкладку **Файлы** внизу экрана. Синхронизация продолжается при переходе между вкладками.
+## Browse files
 
-* Коснитесь папки для входа. Стрелка возвращает на уровень выше, нажатие на название текущей папки возвращает в корень.
-* Лупа ищет файлы и папки по имени во всех вложенных папках. Доступна сортировка по имени, размеру и дате. Размер папки включает видимое содержимое её подпапок. Скрытые файлы и архив Syncthing не учитываются.
-* При нажатии на файл Android предложит выбрать приложение для открытия с доступом на чтение.
-* Долгое нажатие или меню с тремя точками открывает сведения и команду **Удалить везде**. В HomeSync требуется подтверждение. Папки со скрытыми и служебными файлами защищены от удаления через браузер.
+Open the **Files** tab to browse while sync continues. Tap a folder to enter it. Use the up arrow to go back one level or tap the folder title to return to the root. Search covers subfolders. Sort by name, size, or date. Folder sizes include visible files in nested folders and exclude hidden files and the Syncthing archive.
 
-Используется двусторонний режим [Send & Receive](https://docs.syncthing.net/users/foldertypes.html). Изменения и удаления передаются между подключёнными устройствами, включая действия через системный файловый менеджер. На паузе или без сети изменения ждут возобновления связи. Не удаляйте каталог `.stfolder`.
+Tap a file to open it in another app with read-only access. Long-press an item or open its menu for details and **Delete everywhere**. HomeSync asks for confirmation and protects folders containing hidden or service files from deletion in the browser.
 
-## Сеть
+The folder uses Syncthing’s [Send & Receive](https://docs.syncthing.net/users/foldertypes.html) mode. Changes made in other file managers also propagate, including deletions. Offline changes sync when the connection resumes. Keep the `.stfolder` directory intact.
 
-Служба работает в фоне с уведомлением, пока пользователь не нажмёт «Приостановить». После перезагрузки телефона запустите синхронизацию вручную. По умолчанию синхронизация работает только по Wi-Fi. Телефон использует локальное обнаружение и прямые соединения в частных IPv4-сетях на порту 22001.
+## Network and privacy
 
-Включите **Мобильный интернет** на главном экране, чтобы разрешить двустороннюю синхронизацию через сотовую сеть. Мобильный трафик расходуется и в фоне, в том числе в роуминге. Переключатель действует для всех добавленных компьютеров. На компьютере для телефона разрешите адреса вне локальной сети и включите глобальное обнаружение. Оставьте адрес устройства `dynamic`.
+HomeSync runs a foreground service with a notification until you pause it. Start sync manually after rebooting the phone.
 
-В сотовой сети HomeSync использует глобальное обнаружение Syncthing и обход NAT. Серверы обнаружения получают ID устройства и сетевые адреса. Ретрансляция в приложении выключена. При невозможности прямого подключения изменения дождутся восстановления связи. После возвращения на Wi-Fi телефон снова использует локальный режим.
+On Wi-Fi the app uses local discovery and direct connections on private IPv4 networks. The phone listens on port `22001`. Local discovery broadcasts the device ID and network addresses on the LAN.
 
-## Сборка
+**Mobile data** is off by default. Turning it on allows all paired computers to sync over cellular, including in the background and while roaming. On the computer, enable global discovery, keep the phone’s address set to `dynamic`, and make sure its allowed networks include the cellular connection.
 
-Нужны JDK 17 или 21, Android SDK Platform 37.0 и Build Tools 37.0.0. Укажите Android SDK через `ANDROID_HOME` или `sdk.dir` в локальном `local.properties`.
+On cellular, Syncthing uses global discovery and NAT traversal. Discovery servers receive device IDs and network addresses. STUN servers see the public IP address and port. File data travels directly between paired devices over an encrypted connection. Relays are disabled in HomeSync. If the two networks prevent a direct connection, changes wait until a connection is possible. Returning to Wi-Fi restores local discovery.
+
+## Build from source
+
+Use JDK 17 or 21, Android SDK Platform 37.0, and Android SDK Build Tools 37.0.0. Set `ANDROID_HOME` or define `sdk.dir` in your local `local.properties`.
 
 ```sh
 ./gradlew :app:lintDebug :app:assembleDebug
 ```
 
-При первой сборке Gradle получает `libsyncthingnative.zip` из [релиза Syncthing-Fork v2.2.0.2](https://github.com/researchxxl/syncthing-android/releases/tag/v2.2.0.2) и сверяет SHA-256 перед распаковкой. Для сборки без сети заранее сохраните архив в `vendor/libsyncthingnative.zip` и заполните кеш Gradle. Локальный debug APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
+Gradle downloads `libsyncthingnative.zip` from [Syncthing-Fork v2.2.0.2](https://github.com/researchxxl/syncthing-android/releases/tag/v2.2.0.2) on the first build and verifies its SHA-256 digest before extraction. For offline builds, prepopulate the Gradle cache and place the archive at `vendor/libsyncthingnative.zip`. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-[Подготовка релиза](docs/publishing.md) · [Материалы для RuStore и AppGallery](store/README.md) · [Конфиденциальность](docs/privacy/index.html)
+CI runs on pull requests and pushes to `master`. A version tag matching `v` plus the app’s version name triggers a separate [release workflow](.github/workflows/release.yml). It builds the APK and AAB without signing credentials, signs them in a separate job, verifies both certificates, and publishes them with checksums.
 
-## Лицензии
+Additional documents in Russian include the [publishing guide](docs/publishing.md), [RuStore and AppGallery listings](store/README.md), and [privacy notice](docs/privacy/index.html).
 
-Код HomeSync распространяется по [лицензии MIT](LICENSE). HomeSync — независимый клиент. В APK включены [Syncthing](https://github.com/syncthing/syncthing/tree/4c7658921531133bfcb7f73679bf4263555d5332) под MPL 2.0 и компоненты под Apache 2.0. См. [сведения об исходном коде и лицензиях](app/src/main/assets/NOTICE.txt).
+## License
+
+HomeSync is an independent Syncthing client. Its own code is available under the [MIT License](LICENSE). The app includes [Syncthing](https://github.com/syncthing/syncthing/tree/4c7658921531133bfcb7f73679bf4263555d5332) under MPL 2.0 and components under Apache 2.0. See the [third-party notices and source links](app/src/main/assets/NOTICE.txt).
