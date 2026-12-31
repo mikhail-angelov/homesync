@@ -1,0 +1,32 @@
+HomeSync for Android
+
+HomeSync is an independent client. It is not an official Syncthing application.
+
+Syncthing
+Copyright The Syncthing Authors, Mozilla Public License 2.0
+The unmodified ARM64 executable is taken from libsyncthingnative.zip
+in Syncthing-Fork v2.2.0.2.
+Binary release: https://github.com/researchxxl/syncthing-android/releases/tag/v2.2.0.2
+Corresponding source: https://github.com/syncthing/syncthing/tree/4c7658921531133bfcb7f73679bf4263555d5332
+Android build scripts: https://github.com/researchxxl/syncthing-android/tree/v2.2.0.2/syncthing
+License: licenses/MPL-2.0.txt
+Authors: https://github.com/syncthing/syncthing/blob/4c7658921531133bfcb7f73679bf4263555d5332/AUTHORS
+
+AndroidX Core and Activity
+Copyright The Android Open Source Project
+https://android.googlesource.com/platform/frameworks/support/
+
+ZXing Android Embedded
+Copyright ZXing authors and Journey Mobile
+https://github.com/journeyapps/zxing-android-embedded/tree/v4.3.0
+
+ZXing Core
+Copyright ZXing authors
+https://github.com/zxing/zxing/tree/zxing-3.5.3
+
+Kotlin standard library
+Copyright JetBrains s.r.o. and Kotlin Programming Language contributors
+https://github.com/JetBrains/kotlin
+
+AndroidX, ZXing Android Embedded, ZXing Core and the Kotlin standard library
+are distributed under the Apache License 2.0. See licenses/Apache-2.0.txt.

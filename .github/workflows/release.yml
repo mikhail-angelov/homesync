@@ -1,0 +1,118 @@
+name: Release signed APK and AAB
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-apk
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Install Android SDK 37
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Test, lint and build unsigned APK and bundle
+        run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease --console=plain
+
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: unsigned-release
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      UNSIGNED: input/apk/release/app-release-unsigned.apk
+      APK: app-release.apk
+      BUNDLE: app-release.aab
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: unsigned-release
+          path: input
+
+      - name: Install Android signing tools
+        run: sdkmanager "build-tools;37.0.0"
+
+      - name: Check package, tag and version code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          package_info() { "$AAPT" dump badging "$1" | grep '^package: '; }
+          version_code() { sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p"; }
+          info=$(package_info "$UNSIGNED")
+          [[ "$info" == "package: name='com.bconf.homesync' "* ]] || { echo "::error::Unexpected application ID"; exit 1; }
+          version=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$info")
+          [[ -n "$version" && "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::Tag does not match APK version"; exit 1; }
+          current=$(version_code <<< "$info")
+          [[ "$current" =~ ^[1-9][0-9]*$ ]] || { echo "::error::Invalid version code"; exit 1; }
+          previous=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
+          if [[ -n "$previous" ]]; then
+            gh release download "$previous" -R "$GITHUB_REPOSITORY" --pattern "$APK" --dir previous
+            last=$(package_info "previous/$APK" | version_code)
+            [[ "$last" =~ ^[1-9][0-9]*$ && "$current" -gt "$last" ]] || { echo "::error::Version code must increase"; exit 1; }
+          fi
+
+      - name: Sign APK and bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}" "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?Missing KEY_ALIAS}" "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
+          STORE=$(mktemp)
+          trap 'rm -f "$STORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$STORE"
+          unset KEYSTORE_BASE64
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$STORE" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$APK" "$UNSIGNED"
+          jarsigner -keystore "$STORE" -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD \
+            -signedjar "$BUNDLE" "input/bundle/release/$BUNDLE" "$KEY_ALIAS"
+
+      - name: Verify both signatures against the shared Android release certificate
+        run: |
+          set -euo pipefail
+          expected=7db0970fcd38217bda532563e02803e90c992910a55f2a7bc37bfb9ca9d58d01
+          "$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --print-certs "$APK" | grep -F "certificate SHA-256 digest: $expected"
+          jarsigner -verify "$BUNDLE"
+          keytool -printcert -jarfile "$BUNDLE" | tr -d ':' | grep -Fi "SHA256 $expected"
+
+      - name: Publish the verified APK and AAB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum "$APK" "$BUNDLE" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "$APK" "$BUNDLE" SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes "HomeSync для Android 10 и новее, ARM64. Установите app-release.apk. Файл app-release.aab предназначен для магазинов."
